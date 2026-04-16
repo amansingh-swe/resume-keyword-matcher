@@ -46,6 +46,11 @@ class Settings(BaseSettings):
         description="Dummy API key for the OpenAI client (Ollama ignores it).",
     )
 
+    libreoffice_soffice: str = Field(
+        default="soffice",
+        description="LibreOffice ``soffice`` executable for DOCX→PDF (name on PATH or full path, e.g. ``/usr/lib/libreoffice/program/soffice``).",
+    )
+
     # DOCX editable-block rules (see app.docx_pipeline)
     editable_section_heading_pattern: str = Field(
         default=r"(Experience|Employment|Work History|Projects)",
@@ -60,7 +65,14 @@ class Settings(BaseSettings):
         description="Style name substrings for in-section body paragraphs (non-list).",
     )
 
-    @field_validator("base_resume_path", "output_dir", "ollama_host", "ollama_model", "ollama_api_key")
+    @field_validator(
+        "base_resume_path",
+        "output_dir",
+        "ollama_host",
+        "ollama_model",
+        "ollama_api_key",
+        "libreoffice_soffice",
+    )
     @classmethod
     def strip_whitespace(cls, v: str) -> str:
         return v.strip()

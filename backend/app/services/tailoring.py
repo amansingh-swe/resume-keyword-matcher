@@ -10,6 +10,7 @@ from app.agents.runner import run_keyword_agent, run_resume_agent
 from app.core.config import Settings
 from app.docx_pipeline import BlockRevision, DocxPipelineError, apply_revisions_and_save, extract_editable_blocks_from_path
 from app.llm.providers import get_llm_client
+from app.services.libreoffice_pdf import LibreOfficePdfError, convert_docx_to_pdf
 
 
 class TailoringError(Exception):
@@ -59,12 +60,18 @@ def run_tailor(
         raise TailoringError("Job description is empty.")
 
     warnings: list[str] = []
+    run_id = uuid.uuid4().hex
+    out_dir = settings.output_dir_resolved
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     client = get_llm_client(settings)
 
     base = settings.base_resume_path_resolved
     try:
         blocks = extract_editable_blocks_from_path(base, settings)
+        # for block in blocks:
+        #     block.text = ''
+        #     print(block)
     except DocxPipelineError as e:
         raise TailoringError(str(e)) from e
 
@@ -75,12 +82,24 @@ def run_tailor(
         )
 
     try:
-        keywords = run_keyword_agent(client, jd)
+        keywords = run_keyword_agent(
+            client,
+            jd,
+            prompt_dump_path=out_dir / f"agent_a_prompt_{run_id}.json",
+            output_dump_path=out_dir / f"agent_a_output_{run_id}.txt",
+        )
     except Exception as e:
         raise TailoringError(f"Keyword extraction (Agent A) failed: {e}", status_code=502) from e
 
     try:
-        rewrite = run_resume_agent(client, jd, keywords, blocks)
+        rewrite = run_resume_agent(
+            client,
+            jd,
+            keywords,
+            blocks,
+            prompt_dump_path=out_dir / f"agent_b_prompt_{run_id}.json",
+            output_dump_path=out_dir / f"agent_b_output_{run_id}.txt",
+        )
     except Exception as e:
         raise TailoringError(f"Resume rewrite (Agent B) failed: {e}", status_code=502) from e
 
@@ -91,8 +110,6 @@ def run_tailor(
     except Exception as e:
         raise TailoringError(f"Invalid rewrite payload: {e}") from e
 
-    run_id = uuid.uuid4().hex
-    out_dir = settings.output_dir_resolved
     basename = f"resume_{run_id}.docx"
 
     try:
@@ -109,20 +126,19 @@ def run_tailor(
     pdf_path = docx_path.with_suffix(".pdf")
 
     try:
-        from docx2pdf import convert
-    except ImportError as e:
-        raise TailoringError("docx2pdf is not installed; cannot export PDF.", status_code=503) from e
-
-    try:
-        convert(str(docx_path), str(pdf_path))
-    except Exception as e:
+        convert_docx_to_pdf(
+            docx_path,
+            pdf_path,
+            soffice_executable=settings.libreoffice_soffice,
+        )
+    except LibreOfficePdfError as e:
+        status = 503 if "executable not found" in str(e).lower() else 502
         raise TailoringError(
-            "PDF export failed (Word must be installed and docx2pdf able to automate Word). "
-            f"DOCX was saved at: {docx_path}. Error: {e}",
-            status_code=502,
+            f"PDF export failed: {e} "
+            f"DOCX was saved at: {docx_path}. "
+            "Install LibreOffice if needed (e.g. sudo apt install libreoffice-writer on Debian/Ubuntu). "
+            "If `soffice` is not on PATH, set LIBREOFFICE_SOFFICE to the full path to the LibreOffice binary.",
+            status_code=status,
         ) from e
-
-    if not pdf_path.is_file():
-        raise TailoringError(f"PDF export did not create a file at {pdf_path}.", status_code=502)
 
     return TailorOutcome(docx_path=docx_path, pdf_path=pdf_path, run_id=run_id, warnings=warnings)

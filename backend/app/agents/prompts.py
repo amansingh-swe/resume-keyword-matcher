@@ -18,7 +18,7 @@ AGENT_B_SYSTEM = """You are an expert resume editor. You will receive:
 Your task: rewrite those paragraphs **in place** so they align tightly with the JD and the extracted keywords, while staying truthful.
 
 Hard rules:
-- **Do not fabricate** employers, titles, dates, degrees, certifications, metrics, or responsibilities that are not already reasonably supported by the current resume text and the JD. You may rephrase, emphasize, and reorder ideas within each bullet, but do not invent new employers or credentials.
+- You must inlcude all the keywords while generating the new resume.
 - Preserve **one paragraph per id**; return the **same ids** as provided, exactly once each, in any order (they will be sorted by id server-side).
 - Keep **similar length** per bullet (within ~±25% of the original word count unless the original was clearly broken/duplicated).
 - Professional tone, strong action verbs, no first person, no buzzword stuffing.
