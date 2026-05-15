@@ -1,7 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchHealth, parseOllamaHealth, tailorResume, type OllamaHealthState, type TailorSuccess } from './api'
 
-type CopyKey = 'docx' | 'pdf'
+type CopyKey = 'pdf'
 
 export default function App() {
   const [jobDescription, setJobDescription] = useState('')
@@ -78,8 +78,7 @@ export default function App() {
       <h1>Tailor resume to job</h1>
       <p className="subtitle">
         Paste a job description and run the pipeline. The backend calls <strong>Ollama</strong> locally (
-        <code>llama3.2</code> by default). Output files are saved on the machine running the API; paths are
-        returned here for copy and Explorer.
+        <code>llama3.2</code> by default). The tailored resume is saved as a PDF on the machine running the API.
       </p>
 
       <form className="stack" onSubmit={handleSubmit}>
@@ -134,20 +133,8 @@ export default function App() {
 
       {result ? (
         <div className="success" style={{ marginTop: '1.75rem' }} role="status">
-          <h2>Saved on server</h2>
+          <h2>Resume ready</h2>
           {result.message ? <p className="meta">{result.message}</p> : null}
-          <div className="path-row">
-            <span className="path-label">DOCX</span>
-            <code className="path-value">{result.docx_path}</code>
-            <button
-              type="button"
-              className="ghost"
-              onClick={() => copyPath('docx', result.docx_path)}
-              disabled={submitting}
-            >
-              {copied === 'docx' ? 'Copied' : 'Copy path'}
-            </button>
-          </div>
           <div className="path-row">
             <span className="path-label">PDF</span>
             <code className="path-value">{result.pdf_path}</code>
@@ -172,10 +159,6 @@ export default function App() {
               ))}
             </ul>
           ) : null}
-          <p className="meta">
-            Tip (Windows): press Win+R, run <code>{'explorer /select,"…"'}</code> and paste the DOCX path
-            between the quotes.
-          </p>
         </div>
       ) : null}
     </div>

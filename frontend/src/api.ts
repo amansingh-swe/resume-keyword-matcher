@@ -1,6 +1,5 @@
 export interface TailorSuccess {
   ok: true
-  docx_path: string
   pdf_path: string
   run_id?: string
   message?: string
@@ -81,15 +80,13 @@ export async function tailorResume(jobDescription: string): Promise<TailorSucces
     throw new Error('Unexpected response from server')
   }
 
-  const docx = raw.docx_path
   const pdf = raw.pdf_path
-  if (typeof docx !== 'string' || typeof pdf !== 'string') {
-    throw new Error('Response missing docx_path or pdf_path')
+  if (typeof pdf !== 'string') {
+    throw new Error('Response missing pdf_path')
   }
 
   return {
     ok: true,
-    docx_path: docx,
     pdf_path: pdf,
     run_id: typeof raw.run_id === 'string' ? raw.run_id : undefined,
     message: typeof raw.message === 'string' ? raw.message : undefined,

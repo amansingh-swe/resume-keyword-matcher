@@ -93,9 +93,9 @@ class OllamaLLMClient:
         raw = (content if isinstance(content, str) else "" if content is None else str(content)).strip()
         if not raw:
             raise RuntimeError("Ollama returned an empty message.")
-        if raw_output_path is not None:
-            raw_output_path.parent.mkdir(parents=True, exist_ok=True)
-            raw_output_path.write_text(raw, encoding="utf-8")
+        # if raw_output_path is not None:
+            # raw_output_path.parent.mkdir(parents=True, exist_ok=True)
+            # raw_output_path.write_text(raw, encoding="utf-8")
         return parse_model_json_lenient(raw, response_model)
 
 

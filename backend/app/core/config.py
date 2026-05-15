@@ -51,6 +51,12 @@ class Settings(BaseSettings):
         description="LibreOffice ``soffice`` executable for DOCX→PDF (name on PATH or full path, e.g. ``/usr/lib/libreoffice/program/soffice``).",
     )
 
+    # Summary section
+    summary_heading_pattern: str = Field(
+        default=r"Summary",
+        description="Regex matched against Heading 1 text to identify the professional summary section.",
+    )
+
     # DOCX editable-block rules (see app.docx_pipeline)
     editable_section_heading_pattern: str = Field(
         default=r"(Experience|Employment|Work History|Projects)",
@@ -63,6 +69,33 @@ class Settings(BaseSettings):
     editable_body_style_substrings: str = Field(
         default="normal,body text,body",
         description="Style name substrings for in-section body paragraphs (non-list).",
+    )
+    job_entry_heading_level: int = Field(
+        default=3,
+        description="Heading level used for individual job entries within experience sections (e.g. 3 for Heading 3).",
+    )
+    max_job_groups: int = Field(
+        default=2,
+        description=(
+            "Maximum number of job-entry headings to treat as editable. "
+            "Headings beyond this count (e.g. a Projects section at the same level) are left untouched."
+        ),
+    )
+
+    # Multi-job keyword distribution
+    job1_mandatory_keywords: str = Field(
+        default="",
+        description=(
+            "Comma-separated keywords that MUST appear in the first job's bullet points "
+            "(e.g. 'Research,Data Analysis,Python'). These are always included regardless of the JD."
+        ),
+    )
+    job1_keyword_count: int = Field(
+        default=0,
+        description=(
+            "How many extracted JD keywords to assign to the first job role. "
+            "The remaining extracted keywords are assigned to the last (primary) job role."
+        ),
     )
 
     @field_validator(
@@ -78,12 +111,20 @@ class Settings(BaseSettings):
         return v.strip()
 
     @property
+    def job1_mandatory_keyword_list(self) -> list[str]:
+        return [k.strip() for k in self.job1_mandatory_keywords.split(",") if k.strip()]
+
+    @property
     def base_resume_path_resolved(self) -> Path:
         return _resolve_path(self.base_resume_path)
 
     @property
     def output_dir_resolved(self) -> Path:
         return _resolve_path(self.output_dir)
+
+    @property
+    def summary_heading_regex(self) -> re.Pattern[str]:
+        return re.compile(self.summary_heading_pattern, re.IGNORECASE)
 
     @property
     def editable_section_heading_regex(self) -> re.Pattern[str]:

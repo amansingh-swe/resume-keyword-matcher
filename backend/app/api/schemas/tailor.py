@@ -9,7 +9,6 @@ class TailorRequest(BaseModel):
 
 class TailorResponse(BaseModel):
     ok: Literal[True] = True
-    docx_path: str
     pdf_path: str
     run_id: str
     message: str | None = None
